@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Builder & Job Tracker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="top-nav">
+            <div class="brand">
+                <div class="brand-icon">A</div>
+                <span>AI Career Hub</span>
+            </div>
+            <nav class="main-nav">
+                <a class="active" href="#dashboard">Dashboard</a>
+                <a href="#resumeBuilder">Resume Builder</a>
+                <a href="#atsChecker">ATS Checker</a>
+                <a href="#jobTracker">Job Tracker</a>
+                <a href="#interviewPrep">Interview Prep</a>
+                <a href="#analytics">Analytics</a>
+            </nav>
+            <div class="nav-actions">
+                <button class="nav-btn">Upgrade</button>
+                <button class="profile-btn">JD</button>
+            </div>
+        </header>
+
+        <main class="content">
+                <section class="hero-panel" id="dashboard">
+                    <div>
+                        <p class="eyebrow">Career intelligence</p>
+                        <h1>Turn your resume into recruiter-ready results.</h1>
+                        <p class="hero-text">Build tailored resumes, score them for ATS, and manage every application in one place.</p>
+                        <div class="hero-actions">
+                            <button class="primary-btn" id="generateResumeBtn">Generate Resume</button>
+                            <button class="secondary-btn" id="toggleReportBtn">View ATS Report</button>
+                        </div>
+                        <div class="quick-actions">
+                            <button class="action-pill active">Resume</button>
+                            <button class="action-pill">Cover Letter</button>
+                            <button class="action-pill">LinkedIn</button>
+                            <button class="action-pill">Interview Prep</button>
+                        </div>
+                    </div>
+                    <div class="hero-highlight">
+                        <div>
+                            <span>Resume Match</span>
+                            <strong id="heroScore">92%</strong>
+                        </div>
+                        <div class="mini-bars">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="stats-grid">
+                    <div class="stat-card">
+                        <p>Applications</p>
+                        <h3>36</h3>
+                        <span class="trend positive">+12.4%</span>
+                    </div>
+                    <div class="stat-card">
+                        <p>Interviews</p>
+                        <h3>8</h3>
+                        <span class="trend positive">+3 this week</span>
+                    </div>
+                    <div class="stat-card">
+                        <p>Offers</p>
+                        <h3>2</h3>
+                        <span class="trend positive">+1 recently</span>
+                    </div>
+                    <div class="stat-card">
+                        <p>ATS Avg.</p>
+                        <h3>87%</h3>
+                        <span class="trend neutral">Top 15%</span>
+                    </div>
+                </section>
+
+                <section class="main-grid">
+                    <div class="left-column">
+                        <section class="card builder-card" id="resumeBuilder">
+                            <div class="card-header">
+                                <div>
+                                    <p class="eyebrow">Resume Builder</p>
+                                    <h2>AI Resume Draft</h2>
+                                </div>
+                                <button class="tiny-btn" id="saveDraftBtn">Save Draft</button>
+                            </div>
+                            <div class="builder-form">
+                                <input type="text" id="fullName" placeholder="Full Name">
+                                <input type="text" id="jobRole" placeholder="Target Role">
+                                <input type="text" id="email" placeholder="Email Address">
+                                <textarea id="summary" placeholder="Professional Summary"></textarea>
+                                <input type="text" id="skills" placeholder="Skills (e.g. Python, SQL, Leadership)">
+                            </div>
+                            <div class="chip-row">
+                                <span class="chip">Leadership</span>
+                                <span class="chip">Data Analytics</span>
+                                <span class="chip">Communication</span>
+                                <span class="chip">Problem Solving</span>
+                            </div>
+                            <div class="builder-footer">
+                                <button class="primary-btn" id="generateBtn">Analyze Resume</button>
+                                <span class="status-message" id="statusMessage">Ready to optimize</span>
+                            </div>
+                            <div class="resume-preview hidden" id="resumePreview">
+                                <h3>Resume Preview</h3>
+                                <div id="previewContent" class="preview-content">Your generated resume preview will appear here after analysis.</div>
+                            </div>
+                        </section>
+
+                        <section class="card template-card">
+                            <div class="card-header">
+                                <div>
+                                    <p class="eyebrow">Templates</p>
+                                    <h2>Choose a style</h2>
+                                </div>
+                            </div>
+                            <div class="template-grid">
+                                <button class="template-tile active" data-template="Modern">Modern</button>
+                                <button class="template-tile" data-template="Classic">Classic</button>
+                                <button class="template-tile" data-template="Minimal">Minimal</button>
+                                <button class="template-tile" data-template="Executive">Executive</button>
+                            </div>
+                        </section>
+
+                        <section class="card" id="atsChecker">
+                            <div class="card-header">
+                                <div>
+                                    <p class="eyebrow">ATS Insights</p>
+                                    <h2>Keyword Match</h2>
+                                </div>
+                                <span class="badge">Live</span>
+                            </div>
+                            <div class="builder-form">
+                                <textarea id="jobDescription" placeholder="Paste the job description or key responsibilities"></textarea>
+                            </div>
+                            <div class="progress-wrap">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progressFill"></div>
+                                </div>
+                                <span id="scoreText">0%</span>
+                            </div>
+                            <ul class="insight-list">
+                                <li id="insight1">Add 3–5 more role-specific keywords.</li>
+                                <li id="insight2">Include measurable achievements in your experience section.</li>
+                                <li id="insight3">Keep formatting simple for ATS parsing.</li>
+                            </ul>
+                            <div class="ats-report hidden" id="atsReport">
+                                <h3>ATS Report</h3>
+                                <p id="reportSummary">Add a job description and analyze your resume to get a detailed ATS report.</p>
+                                <ul id="reportDetails">
+                                    <li>Keyword coverage: score based on skill and role matches.</li>
+                                    <li>Summary depth: longer professional summaries score higher.</li>
+                                    <li>ATS formatting: avoid unusual layouts or graphics.</li>
+                                </ul>
+                            </div>
+                            <div class="action-row">
+                                <button class="action-btn" id="tailorBtn">Tailor Resume</button>
+                                <button class="action-btn" id="checkKeywordsBtn">Check Keywords</button>
+                                <button class="action-btn" id="downloadBtn">Export PDF</button>
+                            </div>
+                        </section>
+
+                        <section class="card interview-card" id="interviewPrep">
+                            <div class="card-header">
+                                <div>
+                                    <p class="eyebrow">Interview Prep</p>
+                                    <h2>Suggested Questions</h2>
+                                </div>
+                                <button class="tiny-btn" id="refreshInterviewBtn">Refresh</button>
+                            </div>
+                            <ul class="question-list" id="questionList">
+                                <li>Tell me about a time you led a cross-functional project.</li>
+                                <li>How do you prioritize competing deadlines?</li>
+                                <li>What metrics did you use to measure success?</li>
+                            </ul>
+                        </section>
+                    </div>
+
+                    <div class="right-column">
+                        <section class="card ats-card">
+                            <div class="card-header">
+                                <div>
+                                    <p class="eyebrow">ATS Score</p>
+                                    <h2>Resume Quality</h2>
+                                </div>
+                                <span class="badge success">Excellent</span>
+                            </div>
+                            <div class="score-ring">
+                                <div class="score-value" id="scoreValue">0%</div>
+                            </div>
+                            <p class="score-caption" id="scoreCaption">Your resume is ready for review.</p>
+                        </section>
+
+                        <section class="card tracker-card" id="jobTracker">
+                            <div class="card-header">
+                                <div>
+                                    <p class="eyebrow">Job Tracker</p>
+                                    <h2>Pipeline</h2>
+                                </div>
+                                <button class="tiny-btn" id="addJobBtn">Add Job</button>
+                            </div>
+                            <div class="filter-row">
+                                <button class="filter-btn active" data-filter="all">All</button>
+                                <button class="filter-btn" data-filter="applied">Applied</button>
+                                <button class="filter-btn" data-filter="interview">Interview</button>
+                                <button class="filter-btn" data-filter="offer">Offer</button>
+                            </div>
+                            <div class="pipeline-grid">
+                                <div class="pipeline-column" data-status="applied">
+                                    <h4>Applied</h4>
+                                    <div class="pipeline-item job-item" data-status="applied">Product Analyst <span>3</span></div>
+                                    <div class="pipeline-item job-item" data-status="applied">Operations Lead <span>2</span></div>
+                                </div>
+                                <div class="pipeline-column" data-status="interview">
+                                    <h4>Interview</h4>
+                                    <div class="pipeline-item job-item" data-status="interview">Marketing Strategist <span>1</span></div>
+                                </div>
+                                <div class="pipeline-column" data-status="offer">
+                                    <h4>Offer</h4>
+                                    <div class="pipeline-item job-item" data-status="offer">Data Coordinator <span>1</span></div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="card activity-card" id="analytics">
+                            <div class="card-header">
+                                <div>
+                                    <p class="eyebrow">Activity</p>
+                                    <h2>Recent Updates</h2>
+                                </div>
+                            </div>
+                            <div class="activity-list">
+                                <div>
+                                    <strong>Resume updated</strong>
+                                    <span>2 hours ago</span>
+                                </div>
+                                <div>
+                                    <strong>Applied to Google</strong>
+                                    <span>Today</span>
+                                </div>
+                                <div>
+                                    <strong>Interview scheduled</strong>
+                                    <span>Yesterday</span>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
