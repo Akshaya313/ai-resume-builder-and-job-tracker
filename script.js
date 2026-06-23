@@ -31,11 +31,14 @@ const stopwords = new Set([
 ]);
 
 function setStatus(message, isSuccess = true) {
-    statusMessage.textContent = message;
-    statusMessage.style.color = isSuccess ? '#0f6fff' : '#ef4444';
+    if (statusMessage) {
+        statusMessage.textContent = message;
+        statusMessage.style.color = isSuccess ? '#0f6fff' : '#ef4444';
+    }
 }
 
 function getNormalizedWords(text) {
+    if (!text) return [];
     return text
         .toLowerCase()
         .replace(/[^a-z0-9\s]/g, ' ')
@@ -44,11 +47,17 @@ function getNormalizedWords(text) {
 }
 
 function calculateScore() {
-    const fullName = document.getElementById('fullName').value.trim();
-    const jobRole = document.getElementById('jobRole').value.trim();
-    const summary = document.getElementById('summary').value.trim();
-    const skills = document.getElementById('skills').value.trim();
-    const email = document.getElementById('email').value.trim();
+    const fullNameEl = document.getElementById('fullName');
+    const jobRoleEl = document.getElementById('jobRole');
+    const summaryEl = document.getElementById('summary');
+    const skillsEl = document.getElementById('skills');
+    const emailEl = document.getElementById('email');
+
+    const fullName = fullNameEl ? fullNameEl.value.trim() : '';
+    const jobRole = jobRoleEl ? jobRoleEl.value.trim() : '';
+    const summary = summaryEl ? summaryEl.value.trim() : '';
+    const skills = skillsEl ? skillsEl.value.trim() : '';
+    const email = emailEl ? emailEl.value.trim() : '';
 
     let score = 35;
 
@@ -66,30 +75,41 @@ function calculateScore() {
 }
 
 function buildResumePreview() {
-    const fullName = document.getElementById('fullName').value.trim();
-    const jobRole = document.getElementById('jobRole').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const summary = document.getElementById('summary').value.trim();
-    const skills = document.getElementById('skills').value.trim();
+    const fullNameEl = document.getElementById('fullName');
+    const jobRoleEl = document.getElementById('jobRole');
+    const emailEl = document.getElementById('email');
+    const summaryEl = document.getElementById('summary');
+    const skillsEl = document.getElementById('skills');
 
-    resumePreview.classList.remove('hidden');
-    previewContent.innerHTML = `
-        <strong>${fullName || 'Your Name'}</strong><br>
-        <em>${jobRole || 'Target Role'}</em><br>
-        <span>${email || 'you@example.com'}</span>
-        <p>${summary || 'Write a concise, achievement-oriented summary that highlights your strongest results and keywords.'}</p>
-        <p><strong>Skills:</strong> ${skills || 'Communication, Leadership, Problem Solving'}</p>
-    `;
+    const fullName = fullNameEl ? fullNameEl.value.trim() : '';
+    const jobRole = jobRoleEl ? jobRoleEl.value.trim() : '';
+    const email = emailEl ? emailEl.value.trim() : '';
+    const summary = summaryEl ? summaryEl.value.trim() : '';
+    const skills = skillsEl ? skillsEl.value.trim() : '';
+
+    if (resumePreview) {
+        resumePreview.classList.remove('hidden');
+    }
+    if (previewContent) {
+        previewContent.innerHTML = `
+            <strong>${fullName || 'Your Name'}</strong><br>
+            <em>${jobRole || 'Target Role'}</em><br>
+            <span>${email || 'you@example.com'}</span>
+            <p>${summary || 'Write a concise, achievement-oriented summary that highlights your strongest results and keywords.'}</p>
+            <p><strong>Skills:</strong> ${skills || 'Communication, Leadership, Problem Solving'}</p>
+        `;
+    }
 }
 
 function updateInsights(score) {
+    if (!insight1 || !insight2 || !insight3) return;
     if (score >= 85) {
         insight1.textContent = 'Excellent keyword alignment for this role.';
         insight2.textContent = 'Achievements and metrics are clearly highlighted.';
         insight3.textContent = 'Formatting is ATS-friendly and easy to scan.';
     } else if (score >= 70) {
         insight1.textContent = 'Add a few more role-specific keywords.';
-        insight2.textContent = 'Include measurable results in your bullet points.';
+        insight2.textContent = 'Include measurable results in your experience section.';
         insight3.textContent = 'Simplify formatting for better parsing.';
     } else {
         insight1.textContent = 'Add the job title and core skills to improve match.';
@@ -99,11 +119,17 @@ function updateInsights(score) {
 }
 
 function analyzeATS() {
+    const jobRoleEl = document.getElementById('jobRole');
+    const summaryEl = document.getElementById('summary');
+    const skillsEl = document.getElementById('skills');
+
     const resumeText = [
-        document.getElementById('jobRole').value,
-        document.getElementById('summary').value,
-        document.getElementById('skills').value,
+        jobRoleEl ? jobRoleEl.value : '',
+        summaryEl ? summaryEl.value : '',
+        skillsEl ? skillsEl.value : '',
     ].join(' ');
+    
+    if (!jobDescriptionInput) return null;
     const jobText = jobDescriptionInput.value.trim();
 
     if (!jobText) {
@@ -120,24 +146,34 @@ function analyzeATS() {
 
     const atsScore = Math.round(Math.min(100, 60 + matchRatio * 40 + calculateScore() * 0.2));
 
-    scoreText.textContent = `${atsScore}%`;
-    scoreValue.textContent = `${atsScore}%`;
-    heroScore.textContent = `${atsScore}%`;
-    progressFill.style.width = `${atsScore}%`;
-    scoreCaption.textContent = `ATS match is ${atsScore}%. ${matched.length} keyword${matched.length === 1 ? '' : 's'} found.`;
+    if (scoreText) scoreText.textContent = `${atsScore}%`;
+    if (scoreValue) scoreValue.textContent = `${atsScore}%`;
+    if (heroScore) heroScore.textContent = `${atsScore}%`;
+    if (progressFill) progressFill.style.width = `${atsScore}%`;
+    if (scoreCaption) {
+        scoreCaption.textContent = `ATS match is ${atsScore}%. ${matched.length} keyword${matched.length === 1 ? '' : 's'} found.`;
+    }
 
     const maxDegrees = Math.min(360, atsScore * 3.6);
     const ring = document.querySelector('.score-ring');
-    ring.style.background = `conic-gradient(var(--primary) ${maxDegrees}deg, #dbeafe 0deg)`;
+    if (ring) {
+        ring.style.background = `conic-gradient(var(--primary) ${maxDegrees}deg, #dbeafe 0deg)`;
+    }
 
-    reportSummary.textContent = `Matched ${matched.length} of ${jobKeywords.length} important keywords. ${missing.length ? 'Missing ' + Math.min(5, missing.length) + ' key terms.' : 'Great keyword coverage.'}`;
-    reportDetails.innerHTML = `
-        <li>Keyword coverage: ${matched.length} / ${jobKeywords.length}</li>
-        <li>Top matched terms: ${matched.slice(0, 6).join(', ') || 'None yet'}</li>
-        <li>Suggested terms to add: ${missing.slice(0, 6).join(', ') || 'Your resume is well aligned'}</li>
-    `;
+    if (reportSummary) {
+        reportSummary.textContent = `Matched ${matched.length} of ${jobKeywords.length} important keywords. ${missing.length ? 'Missing ' + Math.min(5, missing.length) + ' key terms.' : 'Great keyword coverage.'}`;
+    }
+    if (reportDetails) {
+        reportDetails.innerHTML = `
+            <li>Keyword coverage: ${matched.length} / ${jobKeywords.length}</li>
+            <li>Top matched terms: ${matched.slice(0, 6).join(', ') || 'None yet'}</li>
+            <li>Suggested terms to add: ${missing.slice(0, 6).join(', ') || 'Your resume is well aligned'}</li>
+        `;
+    }
 
-    atsReport.classList.remove('hidden');
+    if (atsReport) {
+        atsReport.classList.remove('hidden');
+    }
     setStatus('ATS analysis completed');
     return { atsScore, matched, missing };
 }
@@ -145,20 +181,24 @@ function analyzeATS() {
 function updateScoreUI() {
     const score = calculateScore();
 
-    scoreText.textContent = `${score}%`;
-    scoreValue.textContent = `${score}%`;
-    heroScore.textContent = `${score}%`;
-    progressFill.style.width = `${score}%`;
+    if (scoreText) scoreText.textContent = `${score}%`;
+    if (scoreValue) scoreValue.textContent = `${score}%`;
+    if (heroScore) heroScore.textContent = `${score}%`;
+    if (progressFill) progressFill.style.width = `${score}%`;
 
     const ring = document.querySelector('.score-ring');
-    ring.style.background = `conic-gradient(var(--primary) ${score * 3.6}deg, #dbeafe 0deg)`;
+    if (ring) {
+        ring.style.background = `conic-gradient(var(--primary) ${score * 3.6}deg, #dbeafe 0deg)`;
+    }
 
-    if (score >= 85) {
-        scoreCaption.textContent = 'Your resume is highly optimized for ATS systems.';
-    } else if (score >= 70) {
-        scoreCaption.textContent = 'Good baseline. A few edits can push your score higher.';
-    } else {
-        scoreCaption.textContent = 'More tailoring is needed to improve ATS match.';
+    if (scoreCaption) {
+        if (score >= 85) {
+            scoreCaption.textContent = 'Your resume is highly optimized for ATS systems.';
+        } else if (score >= 70) {
+            scoreCaption.textContent = 'Good baseline. A few edits can push your score higher.';
+        } else {
+            scoreCaption.textContent = 'More tailoring is needed to improve ATS match.';
+        }
     }
 
     updateInsights(score);
@@ -177,6 +217,7 @@ function applyFilter(filter) {
 }
 
 function refreshInterviewQuestions() {
+    if (!questionList) return;
     const questions = [
         'Describe a time you solved a hard problem with limited information.',
         'How would you improve our product for better user adoption?',
@@ -194,6 +235,7 @@ function refreshInterviewQuestions() {
 
 function addJobToTracker() {
     const appliedColumn = document.querySelector('.pipeline-column[data-status="applied"]');
+    if (!appliedColumn) return;
     const jobItem = document.createElement('div');
     jobItem.className = 'pipeline-item job-item';
     jobItem.dataset.status = 'applied';
@@ -208,22 +250,148 @@ function addJobToTracker() {
 }
 
 function downloadResume() {
-    const fullName = document.getElementById('fullName').value.trim() || 'Your Name';
-    const jobRole = document.getElementById('jobRole').value.trim() || 'Target Role';
-    const email = document.getElementById('email').value.trim() || 'you@example.com';
-    const summary = document.getElementById('summary').value.trim() || 'Professional summary goes here.';
-    const skills = document.getElementById('skills').value.trim() || 'Skills list goes here.';
+    const fullNameEl = document.getElementById('fullName');
+    const jobRoleEl = document.getElementById('jobRole');
+    const emailEl = document.getElementById('email');
+    const summaryEl = document.getElementById('summary');
+    const skillsEl = document.getElementById('skills');
 
-    const resumeText = `Name: ${fullName}\nRole: ${jobRole}\nEmail: ${email}\n\nSummary:\n${summary}\n\nSkills:\n${skills}`;
-    const blob = new Blob([resumeText], { type: 'text/plain' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'resume-preview.txt';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setStatus('Resume export downloaded');
+    const fullName = fullNameEl ? fullNameEl.value.trim() : 'Your Name';
+    const jobRole = jobRoleEl ? jobRoleEl.value.trim() : 'Target Role';
+    const email = emailEl ? emailEl.value.trim() : 'you@example.com';
+    const summary = summaryEl ? summaryEl.value.trim() : 'Professional summary goes here.';
+    const skills = skillsEl ? skillsEl.value.trim() : 'Skills list goes here.';
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        setStatus('Popup blocked! Please allow popups to export PDF.', false);
+        return;
+    }
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>${fullName} - Resume</title>
+            <style>
+                body {
+                    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                    line-height: 1.6;
+                    color: #0f172a;
+                    max-width: 800px;
+                    margin: 0 auto;
+                    padding: 40px 20px;
+                }
+                header {
+                    border-bottom: 2px solid #0f6fff;
+                    padding-bottom: 20px;
+                    margin-bottom: 30px;
+                }
+                .name {
+                    font-size: 2.5rem;
+                    font-weight: 700;
+                    margin: 0;
+                    color: #0f172a;
+                }
+                .role {
+                    font-size: 1.25rem;
+                    color: #0f6fff;
+                    margin: 5px 0 10px 0;
+                    font-weight: 600;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                }
+                .contact {
+                    font-size: 0.95rem;
+                    color: #64748b;
+                }
+                section {
+                    margin-bottom: 30px;
+                }
+                h2 {
+                    font-size: 1.25rem;
+                    color: #0f172a;
+                    border-bottom: 1px solid #dbe5f5;
+                    padding-bottom: 8px;
+                    margin-top: 0;
+                    margin-bottom: 15px;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                }
+                p {
+                    margin: 0 0 15px 0;
+                    color: #334155;
+                    text-align: justify;
+                }
+                .skills-container {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                    margin-top: 10px;
+                }
+                .skill-tag {
+                    background: #eef5ff;
+                    color: #0f6fff;
+                    padding: 4px 10px;
+                    border-radius: 6px;
+                    font-size: 0.9rem;
+                    font-weight: 500;
+                }
+                @media print {
+                    body {
+                        padding: 20px 0;
+                    }
+                    @page {
+                        margin: 2cm;
+                    }
+                }
+            </style>
+        </head>
+        <body>
+            <header>
+                <h1 class="name">${fullName}</h1>
+                <div class="role">${jobRole}</div>
+                <div class="contact">Email: ${email}</div>
+            </header>
+            
+            <section>
+                <h2>Professional Summary</h2>
+                <p>${summary}</p>
+            </section>
+            
+            <section>
+                <h2>Skills & Expertise</h2>
+                <div class="skills-container">
+                    ${skills.split(',').map(s => s.trim()).filter(Boolean).map(s => `<span class="skill-tag">${s}</span>`).join('') || '<span class="skill-tag">None listed</span>'}
+                </div>
+            </section>
+            
+            <script>
+                window.onload = function() {
+                    window.print();
+                    setTimeout(function() { window.close(); }, 500);
+                };
+            </script>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    setStatus('Resume export print window opened');
 }
+
+// Navigation Handling and Smooth Scrolling
+document.querySelectorAll('.main-nav a').forEach((link) => {
+    link.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.querySelectorAll('.main-nav a').forEach((l) => l.classList.remove('active'));
+        link.classList.add('active');
+        const targetId = link.getAttribute('href');
+        const targetEl = document.querySelector(targetId);
+        if (targetEl) {
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    });
+});
 
 document.querySelectorAll('.action-pill').forEach((pill) => {
     pill.addEventListener('click', () => {
@@ -252,12 +420,14 @@ document.querySelectorAll('.filter-btn').forEach((button) => {
 document.querySelectorAll('.chip').forEach((chip) => {
     chip.addEventListener('click', () => {
         const skillsInput = document.getElementById('skills');
-        const current = skillsInput.value.trim();
-        const nextValue = current ? `${current}, ${chip.textContent}` : chip.textContent;
-        skillsInput.value = nextValue;
-        updateScoreUI();
-        buildResumePreview();
-        setStatus(`${chip.textContent} added to your skills`);
+        if (skillsInput) {
+            const current = skillsInput.value.trim();
+            const nextValue = current ? `${current}, ${chip.textContent}` : chip.textContent;
+            skillsInput.value = nextValue;
+            updateScoreUI();
+            buildResumePreview();
+            setStatus(`${chip.textContent} added to your skills`);
+        }
     });
 });
 
@@ -268,12 +438,14 @@ if (tailorBtn) {
         const missing = analysis.missing.slice(0, 3);
         if (missing.length) {
             const skillsInput = document.getElementById('skills');
-            const current = skillsInput.value.trim();
-            skillsInput.value = current ? `${current}, ${missing.join(', ')}` : missing.join(', ');
-            buildResumePreview();
-            updateScoreUI();
-            analyzeATS();
-            setStatus('Resume tailored with job-specific keywords');
+            if (skillsInput) {
+                const current = skillsInput.value.trim();
+                skillsInput.value = current ? `${current}, ${missing.join(', ')}` : missing.join(', ');
+                buildResumePreview();
+                updateScoreUI();
+                analyzeATS();
+                setStatus('Resume tailored with job-specific keywords');
+            }
         } else {
             setStatus('Your resume already includes the best keywords');
         }
@@ -292,40 +464,56 @@ if (downloadBtn) {
     downloadBtn.addEventListener('click', () => downloadResume());
 }
 
-generateBtn.addEventListener('click', () => {
-    updateScoreUI();
-    buildResumePreview();
-    if (jobDescriptionInput.value.trim()) analyzeATS();
-    setStatus('Resume analysis refreshed');
-});
-
-generateResumeBtn.addEventListener('click', () => {
-    buildResumePreview();
-    updateScoreUI();
-    setStatus('Resume generated successfully');
-});
-
-if (toggleReportBtn) {
-    toggleReportBtn.addEventListener('click', () => {
-        atsReport.classList.toggle('hidden');
-        const visible = !atsReport.classList.contains('hidden');
-        toggleReportBtn.textContent = visible ? 'Hide ATS Report' : 'View ATS Report';
-        setStatus(`ATS report ${visible ? 'shown' : 'hidden'}`);
+if (generateBtn) {
+    generateBtn.addEventListener('click', () => {
+        updateScoreUI();
+        buildResumePreview();
+        if (jobDescriptionInput && jobDescriptionInput.value.trim()) {
+            analyzeATS();
+        }
+        setStatus('Resume analysis refreshed');
     });
 }
 
-saveDraftBtn.addEventListener('click', () => {
-    const draft = {
-        fullName: document.getElementById('fullName').value,
-        jobRole: document.getElementById('jobRole').value,
-        email: document.getElementById('email').value,
-        summary: document.getElementById('summary').value,
-        skills: document.getElementById('skills').value,
-        jobDescription: jobDescriptionInput.value,
-    };
-    localStorage.setItem('resumeDraft', JSON.stringify(draft));
-    setStatus('Draft saved locally');
-});
+if (generateResumeBtn) {
+    generateResumeBtn.addEventListener('click', () => {
+        buildResumePreview();
+        updateScoreUI();
+        setStatus('Resume generated successfully');
+    });
+}
+
+if (toggleReportBtn) {
+    toggleReportBtn.addEventListener('click', () => {
+        if (atsReport) {
+            atsReport.classList.toggle('hidden');
+            const visible = !atsReport.classList.contains('hidden');
+            toggleReportBtn.textContent = visible ? 'Hide ATS Report' : 'View ATS Report';
+            setStatus(`ATS report ${visible ? 'shown' : 'hidden'}`);
+        }
+    });
+}
+
+if (saveDraftBtn) {
+    saveDraftBtn.addEventListener('click', () => {
+        const fullNameEl = document.getElementById('fullName');
+        const jobRoleEl = document.getElementById('jobRole');
+        const emailEl = document.getElementById('email');
+        const summaryEl = document.getElementById('summary');
+        const skillsEl = document.getElementById('skills');
+
+        const draft = {
+            fullName: fullNameEl ? fullNameEl.value : '',
+            jobRole: jobRoleEl ? jobRoleEl.value : '',
+            email: emailEl ? emailEl.value : '',
+            summary: summaryEl ? summaryEl.value : '',
+            skills: skillsEl ? skillsEl.value : '',
+            jobDescription: jobDescriptionInput ? jobDescriptionInput.value : '',
+        };
+        localStorage.setItem('resumeDraft', JSON.stringify(draft));
+        setStatus('Draft saved locally');
+    });
+}
 
 document.querySelectorAll('input, textarea').forEach((field) => {
     field.addEventListener('input', () => {
@@ -345,12 +533,20 @@ if (addJobBtn) {
 const savedDraft = localStorage.getItem('resumeDraft');
 if (savedDraft) {
     const draft = JSON.parse(savedDraft);
-    document.getElementById('fullName').value = draft.fullName || '';
-    document.getElementById('jobRole').value = draft.jobRole || '';
-    document.getElementById('email').value = draft.email || '';
-    document.getElementById('summary').value = draft.summary || '';
-    document.getElementById('skills').value = draft.skills || '';
-    if (draft.jobDescription) jobDescriptionInput.value = draft.jobDescription;
+    const fullNameEl = document.getElementById('fullName');
+    const jobRoleEl = document.getElementById('jobRole');
+    const emailEl = document.getElementById('email');
+    const summaryEl = document.getElementById('summary');
+    const skillsEl = document.getElementById('skills');
+
+    if (fullNameEl) fullNameEl.value = draft.fullName || '';
+    if (jobRoleEl) jobRoleEl.value = draft.jobRole || '';
+    if (emailEl) emailEl.value = draft.email || '';
+    if (summaryEl) summaryEl.value = draft.summary || '';
+    if (skillsEl) skillsEl.value = draft.skills || '';
+    if (draft.jobDescription && jobDescriptionInput) {
+        jobDescriptionInput.value = draft.jobDescription;
+    }
 }
 
 updateScoreUI();
