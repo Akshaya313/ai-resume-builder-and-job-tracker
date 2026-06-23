@@ -13,7 +13,13 @@ const mimeTypes = {
 
 const server = http.createServer((req, res) => {
   let filePath = req.url === '/' ? '/index.html' : req.url;
-  filePath = path.join(__dirname, filePath);
+  // normalize and prevent directory traversal
+  filePath = path.normalize(path.join(__dirname, filePath));
+  if (!filePath.startsWith(__dirname)) {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.end('Bad request');
+    return;
+  }
 
   fs.readFile(filePath, (err, data) => {
     if (err) {
