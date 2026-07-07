@@ -429,6 +429,32 @@ function downloadReport() {
 
 function downloadResume() {
     const { fullName, jobRole, email, summary, skills, phone, location, linkedin, github } = readResumeDraft();
+    const skillItems = (skills || '')
+        .split(',')
+        .map((skill) => skill.trim())
+        .filter(Boolean);
+    const contactItems = [
+        email || 'you@example.com',
+        phone || '',
+        location || '',
+        linkedin ? `LinkedIn: ${linkedin}` : '',
+        github ? `GitHub: ${github}` : '',
+    ].filter(Boolean);
+    const summarySnippet = summary && summary.length > 220
+        ? `${summary.slice(0, 217).trim()}...`
+        : (summary || 'Professional summary goes here.');
+    const profileHighlights = [
+        jobRole ? `Targeting ${jobRole} opportunities with a strong focus on execution, initiative, and measurable results.` : 'Focused on high-impact professional roles that value execution, ownership, and clear communication.',
+        skillItems.length ? `Core strengths include ${skillItems.slice(0, 6).join(', ')} and the ability to apply them effectively in fast-moving environments.` : 'Brings strong communication, collaboration, and problem-solving capabilities to every engagement.',
+        email ? `Primary contact is ${email}, with a professional profile designed for strong visibility and easy follow-up.` : 'Open to new opportunities and professional conversations that create momentum.',
+        location ? `Based in ${location} and prepared to contribute across collaborative teams and demanding responsibilities.` : 'Ready to contribute across collaborative teams and demanding professional environments.',
+    ];
+    const strengths = [
+        'Adaptable and dependable under pressure',
+        'Strong written and verbal communication',
+        'Focused on quality, consistency, and follow-through',
+        'Comfortable working independently or alongside a team',
+    ];
     const printWindow = window.open('', '_blank');
 
     if (!printWindow) {
@@ -442,96 +468,167 @@ function downloadResume() {
         <head>
             <title>${fullName || 'Your Name'} - Resume</title>
             <style>
+                :root {
+                    color-scheme: light;
+                }
                 body {
                     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-                    line-height: 1.6;
+                    line-height: 1.4;
                     color: #0f172a;
-                    max-width: 800px;
-                    margin: 0 auto;
-                    padding: 40px 20px;
+                    margin: 0;
+                    padding: 0;
+                    background: #ffffff;
+                }
+                .page {
+                    box-sizing: border-box;
+                    width: 100%;
+                    padding: 8mm 10mm;
                 }
                 header {
                     border-bottom: 2px solid #0f6fff;
-                    padding-bottom: 20px;
-                    margin-bottom: 30px;
+                    padding-bottom: 10px;
+                    margin-bottom: 10px;
                 }
                 .name {
-                    font-size: 2.5rem;
+                    font-size: 22pt;
                     font-weight: 700;
-                    margin: 0;
+                    margin: 0 0 4px;
                     color: #0f172a;
+                    letter-spacing: -0.02em;
                 }
                 .role {
-                    font-size: 1.25rem;
+                    font-size: 10pt;
                     color: #0f6fff;
-                    margin: 5px 0 10px 0;
-                    font-weight: 600;
+                    margin: 0 0 7px;
+                    font-weight: 700;
                     text-transform: uppercase;
-                    letter-spacing: 0.05em;
+                    letter-spacing: 0.16em;
                 }
-                .contact {
-                    font-size: 0.95rem;
-                    color: #64748b;
+                .contact-list {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 6px 8px;
+                    font-size: 9.2pt;
+                    color: #475569;
+                }
+                .contact-pill {
+                    background: #f8fbff;
+                    border: 1px solid #e2ecff;
+                    border-radius: 999px;
+                    padding: 3px 8px;
+                }
+                .stack {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                    margin-bottom: 10px;
                 }
                 section {
-                    margin-bottom: 30px;
+                    background: #fbfdff;
+                    border: 1px solid #e9f2ff;
+                    border-radius: 10px;
+                    padding: 10px 12px;
                 }
                 h2 {
-                    font-size: 1.25rem;
+                    font-size: 9pt;
                     color: #0f172a;
                     border-bottom: 1px solid #dbe5f5;
-                    padding-bottom: 8px;
-                    margin-top: 0;
-                    margin-bottom: 15px;
+                    padding-bottom: 4px;
+                    margin: 0 0 8px;
                     text-transform: uppercase;
-                    letter-spacing: 0.05em;
+                    letter-spacing: 0.14em;
                 }
                 p {
-                    margin: 0 0 15px 0;
+                    margin: 0;
                     color: #334155;
                     text-align: justify;
+                }
+                .summary-text {
+                    white-space: pre-wrap;
+                    font-size: 9.8pt;
+                    line-height: 1.5;
+                }
+                .highlight-list {
+                    margin: 0;
+                    padding-left: 14px;
+                    color: #334155;
+                    font-size: 9.5pt;
+                }
+                .highlight-list li {
+                    margin-bottom: 5px;
                 }
                 .skills-container {
                     display: flex;
                     flex-wrap: wrap;
-                    gap: 8px;
-                    margin-top: 10px;
+                    gap: 6px;
+                    margin-top: 4px;
                 }
                 .skill-tag {
-                    background: #eef5ff;
+                    background: linear-gradient(135deg, #eef5ff, #dfeeff);
                     color: #0f6fff;
-                    padding: 4px 10px;
-                    border-radius: 6px;
-                    font-size: 0.9rem;
-                    font-weight: 500;
+                    padding: 4px 8px;
+                    border-radius: 999px;
+                    font-size: 9pt;
+                    font-weight: 600;
+                }
+                .snapshot-list {
+                    margin: 0;
+                    padding-left: 14px;
+                    font-size: 9.5pt;
+                    color: #334155;
+                }
+                .snapshot-list li {
+                    margin-bottom: 5px;
                 }
                 @media print {
                     body {
-                        padding: 20px 0;
+                        padding: 0;
+                        background: #fff;
+                    }
+                    .page {
+                        padding: 8mm 9mm;
                     }
                     @page {
-                        margin: 2cm;
+                        size: A4;
+                        margin: 0;
                     }
                 }
             </style>
         </head>
         <body>
-            <header>
-                <h1 class="name">${fullName || 'Your Name'}</h1>
-                <div class="role">${jobRole || 'Target Role'}</div>
-                <div class="contact">${email || 'you@example.com'}${phone ? ' • ' + phone : ''} ${location ? '• ' + location : ''}</div>
-                <div class="contact">${linkedin ? 'LinkedIn: ' + linkedin : ''}${github ? (linkedin ? ' • ' : '') + 'GitHub: ' + github : ''}</div>
-            </header>
-            <section>
-                <h2>Professional Summary</h2>
-                <p>${summary || 'Professional summary goes here.'}</p>
-            </section>
-            <section>
-                <h2>Skills & Expertise</h2>
-                <div class="skills-container">
-                    ${skills.split(',').map((s) => s.trim()).filter(Boolean).map((s) => `<span class="skill-tag">${s}</span>`).join('') || '<span class="skill-tag">None listed</span>'}
+            <div class="page">
+                <header>
+                    <h1 class="name">${fullName || 'Your Name'}</h1>
+                    <div class="role">${jobRole || 'Target Role'}</div>
+                    <div class="contact-list">
+                        ${contactItems.map((item) => `<span class="contact-pill">${item}</span>`).join('')}
+                    </div>
+                </header>
+                <div class="stack">
+                    <section>
+                        <h2>Professional Summary</h2>
+                        <p class="summary-text">${summarySnippet}</p>
+                    </section>
+                    <section>
+                        <h2>Career Focus</h2>
+                        <ul class="highlight-list">
+                            ${profileHighlights.map((item) => `<li>${item}</li>`).join('')}
+                        </ul>
+                    </section>
+                    <section>
+                        <h2>Core Competencies</h2>
+                        <div class="skills-container">
+                            ${skillItems.length ? skillItems.map((skill) => `<span class="skill-tag">${skill}</span>`).join('') : '<span class="skill-tag">None listed</span>'}
+                        </div>
+                    </section>
+                    <section>
+                        <h2>Professional Snapshot</h2>
+                        <ul class="snapshot-list">
+                            ${strengths.map((item) => `<li>${item}</li>`).join('')}
+                        </ul>
+                    </section>
                 </div>
-            </section>
+            </div>
             <script>
                 window.onload = function() {
                     window.print();
