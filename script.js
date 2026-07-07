@@ -305,7 +305,7 @@ function addJobToTracker() {
 }
 
 function buildReportContent() {
-    const { fullName, jobRole, email, summary, skills } = readResumeDraft();
+    const { fullName, jobRole, email, summary, skills, phone, location, linkedin, github } = readResumeDraft();
     const score = scoreText ? scoreText.textContent : '0%';
     const summaryText = reportSummary ? reportSummary.textContent : 'No ATS report generated yet.';
     const details = reportDetails
@@ -319,10 +319,10 @@ function buildReportContent() {
             `Name: ${fullName || 'Your Name'}`,
             `Target Role: ${jobRole || 'Target Role'}`,
             `Email: ${email || 'you@example.com'}`,
-            `Phone: ${readResumeDraft().phone || ''}`,
-            `Location: ${readResumeDraft().location || ''}`,
-            `LinkedIn: ${readResumeDraft().linkedin || ''}`,
-            `GitHub: ${readResumeDraft().github || ''}`,
+            `Phone: ${phone || ''}`,
+            `Location: ${location || ''}`,
+            `LinkedIn: ${linkedin || ''}`,
+            `GitHub: ${github || ''}`,
             `ATS Score: ${score}`,
             '',
             `Summary: ${summaryText}`,
@@ -382,7 +382,6 @@ function printReport() {
 }
 
 function downloadReport() {
-    // Generate a clean PDF of the report using html2canvas + jsPDF
     const { title } = buildReportContent();
     const reportEl = document.getElementById('reportBody') || document.getElementById('atsReport');
     if (!reportEl) {
@@ -391,10 +390,8 @@ function downloadReport() {
     }
 
     const wasHidden = reportEl.classList.contains('hidden');
-    // ensure visible for capture
     if (wasHidden) reportEl.classList.remove('hidden');
 
-    // allow layout to settle
     setTimeout(async () => {
         try {
             const canvas = await html2canvas(reportEl, { scale: 2 });
@@ -403,11 +400,7 @@ function downloadReport() {
 
             const { jsPDF } = window.jspdf || window.jspPDF || {};
             const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-
             const pageWidth = doc.internal.pageSize.getWidth();
-            const pageHeight = doc.internal.pageSize.getHeight();
-
-            // fit image to page width while preserving aspect
             const ratio = imgProps.width / pageWidth;
             const imgHeightScaled = imgProps.height / ratio;
 
@@ -418,7 +411,6 @@ function downloadReport() {
         } catch (err) {
             console.error(err);
             setStatus('Failed to generate PDF, falling back to text download', false);
-            // fallback to text
             const { reportText } = buildReportContent();
             const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
@@ -553,6 +545,7 @@ function downloadResume() {
     setStatus('Resume export print window opened');
 }
 
+// Navigation Handling and Smooth Scrolling
 document.querySelectorAll('.main-nav a').forEach((link) => {
     link.addEventListener('click', (e) => {
         e.preventDefault();
