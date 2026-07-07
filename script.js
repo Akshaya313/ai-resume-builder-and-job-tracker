@@ -20,6 +20,8 @@ const reportDetails = document.getElementById('reportDetails');
 const tailorBtn = document.getElementById('tailorBtn');
 const checkKeywordsBtn = document.getElementById('checkKeywordsBtn');
 const downloadBtn = document.getElementById('downloadBtn');
+const printReportBtn = document.getElementById('printReportBtn');
+const downloadReportBtn = document.getElementById('downloadReportBtn');
 const refreshInterviewBtn = document.getElementById('refreshInterviewBtn');
 const questionList = document.getElementById('questionList');
 const addJobBtn = document.getElementById('addJobBtn');
@@ -27,7 +29,7 @@ const addJobBtn = document.getElementById('addJobBtn');
 const stopwords = new Set([
     'the', 'and', 'for', 'with', 'that', 'this', 'from', 'your', 'about', 'will', 'have',
     'you', 'are', 'that', 'their', 'skills', 'use', 'useful', 'manage', 'based', 'experience',
-    'role', 'job', 'work', 'year', 'years', 'team', 'project', 'projects'
+    'work', 'year', 'years', 'team', 'project', 'projects'
 ]);
 
 function setStatus(message, isSuccess = true) {
@@ -42,22 +44,91 @@ function getNormalizedWords(text) {
     return text
         .toLowerCase()
         .replace(/[^a-z0-9\s]/g, ' ')
-        .split(/\s+/)
-        .filter((word) => word.length > 3 && !stopwords.has(word));
+    .split(/\s+/)
+    .map(w => w.trim())
+    .filter((word) => word.length >= 2 && !stopwords.has(word));
+}
+
+function getFieldValue(id) {
+    const field = document.getElementById(id);
+    return field ? field.value.trim() : '';
+}
+
+function setFieldValue(id, value) {
+    const field = document.getElementById(id);
+    if (field) {
+        field.value = value || '';
+    }
+}
+
+function readResumeDraft() {
+    return {
+        fullName: getFieldValue('fullName'),
+        jobRole: getFieldValue('jobRole'),
+        email: getFieldValue('email'),
+        phone: getFieldValue('phone'),
+        location: getFieldValue('location'),
+        linkedin: getFieldValue('linkedin'),
+        github: getFieldValue('github'),
+        summary: getFieldValue('summary'),
+        skills: getFieldValue('skills'),
+        jobDescription: jobDescriptionInput ? jobDescriptionInput.value : '',
+    };
+}
+
+function populateResumeDraft(draft) {
+    setFieldValue('fullName', draft.fullName);
+    setFieldValue('jobRole', draft.jobRole);
+    setFieldValue('email', draft.email);
+    setFieldValue('phone', draft.phone);
+    setFieldValue('location', draft.location);
+    setFieldValue('linkedin', draft.linkedin);
+    setFieldValue('github', draft.github);
+    setFieldValue('summary', draft.summary);
+    setFieldValue('skills', draft.skills);
+    if (jobDescriptionInput && draft.jobDescription) {
+        jobDescriptionInput.value = draft.jobDescription;
+    }
+}
+
+function saveDraftLocally(draft) {
+    localStorage.setItem('resumeDraft', JSON.stringify(draft));
+}
+
+async function saveDraftToServer(draft) {
+    try {
+        const response = await fetch('/api/drafts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...draft, savedAt: new Date().toISOString() }),
+        });
+
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(payload.error || 'Unable to save draft to MongoDB');
+        }
+        return payload;
+    } catch (error) {
+        console.warn('MongoDB sync skipped:', error.message);
+        return null;
+    }
+}
+
+function saveDraft() {
+    const draft = readResumeDraft();
+    saveDraftLocally(draft);
+
+    saveDraftToServer(draft).then((result) => {
+        if (result) {
+            setStatus('Draft saved locally and synced to MongoDB');
+        } else {
+            setStatus('Draft saved locally');
+        }
+    });
 }
 
 function calculateScore() {
-    const fullNameEl = document.getElementById('fullName');
-    const jobRoleEl = document.getElementById('jobRole');
-    const summaryEl = document.getElementById('summary');
-    const skillsEl = document.getElementById('skills');
-    const emailEl = document.getElementById('email');
-
-    const fullName = fullNameEl ? fullNameEl.value.trim() : '';
-    const jobRole = jobRoleEl ? jobRoleEl.value.trim() : '';
-    const summary = summaryEl ? summaryEl.value.trim() : '';
-    const skills = skillsEl ? skillsEl.value.trim() : '';
-    const email = emailEl ? emailEl.value.trim() : '';
+    const { fullName, jobRole, summary, skills, email } = readResumeDraft();
 
     let score = 35;
 
@@ -75,17 +146,7 @@ function calculateScore() {
 }
 
 function buildResumePreview() {
-    const fullNameEl = document.getElementById('fullName');
-    const jobRoleEl = document.getElementById('jobRole');
-    const emailEl = document.getElementById('email');
-    const summaryEl = document.getElementById('summary');
-    const skillsEl = document.getElementById('skills');
-
-    const fullName = fullNameEl ? fullNameEl.value.trim() : '';
-    const jobRole = jobRoleEl ? jobRoleEl.value.trim() : '';
-    const email = emailEl ? emailEl.value.trim() : '';
-    const summary = summaryEl ? summaryEl.value.trim() : '';
-    const skills = skillsEl ? skillsEl.value.trim() : '';
+    const { fullName, jobRole, email, summary, skills, phone, location, linkedin, github } = readResumeDraft();
 
     if (resumePreview) {
         resumePreview.classList.remove('hidden');
@@ -94,7 +155,8 @@ function buildResumePreview() {
         previewContent.innerHTML = `
             <strong>${fullName || 'Your Name'}</strong><br>
             <em>${jobRole || 'Target Role'}</em><br>
-            <span>${email || 'you@example.com'}</span>
+            <span>${email || 'you@example.com'}${phone ? ' • ' + phone : ''}</span><br>
+            <span>${location || ''}${linkedin ? ' • LinkedIn: ' + linkedin : ''}${github ? ' • GitHub: ' + github : ''}</span>
             <p>${summary || 'Write a concise, achievement-oriented summary that highlights your strongest results and keywords.'}</p>
             <p><strong>Skills:</strong> ${skills || 'Communication, Leadership, Problem Solving'}</p>
         `;
@@ -119,16 +181,9 @@ function updateInsights(score) {
 }
 
 function analyzeATS() {
-    const jobRoleEl = document.getElementById('jobRole');
-    const summaryEl = document.getElementById('summary');
-    const skillsEl = document.getElementById('skills');
+    const { jobRole, summary, skills } = readResumeDraft();
+    const resumeText = [jobRole, summary, skills].join(' ');
 
-    const resumeText = [
-        jobRoleEl ? jobRoleEl.value : '',
-        summaryEl ? summaryEl.value : '',
-        skillsEl ? skillsEl.value : '',
-    ].join(' ');
-    
     if (!jobDescriptionInput) return null;
     const jobText = jobDescriptionInput.value.trim();
 
@@ -249,20 +304,141 @@ function addJobToTracker() {
     setStatus('Added a new tracked job');
 }
 
-function downloadResume() {
-    const fullNameEl = document.getElementById('fullName');
-    const jobRoleEl = document.getElementById('jobRole');
-    const emailEl = document.getElementById('email');
-    const summaryEl = document.getElementById('summary');
-    const skillsEl = document.getElementById('skills');
+function buildReportContent() {
+    const { fullName, jobRole, email, summary, skills } = readResumeDraft();
+    const score = scoreText ? scoreText.textContent : '0%';
+    const summaryText = reportSummary ? reportSummary.textContent : 'No ATS report generated yet.';
+    const details = reportDetails
+        ? Array.from(reportDetails.querySelectorAll('li')).map((item) => item.textContent).join('\n')
+        : '';
+    const jobDescription = jobDescriptionInput ? jobDescriptionInput.value.trim() : '';
 
-    const fullName = fullNameEl ? fullNameEl.value.trim() : 'Your Name';
-    const jobRole = jobRoleEl ? jobRoleEl.value.trim() : 'Target Role';
-    const email = emailEl ? emailEl.value.trim() : 'you@example.com';
-    const summary = summaryEl ? summaryEl.value.trim() : 'Professional summary goes here.';
-    const skills = skillsEl ? skillsEl.value.trim() : 'Skills list goes here.';
+    return {
+        title: `${fullName || 'Your Name'} ATS Report`,
+        reportText: [
+            `Name: ${fullName || 'Your Name'}`,
+            `Target Role: ${jobRole || 'Target Role'}`,
+            `Email: ${email || 'you@example.com'}`,
+            `Phone: ${readResumeDraft().phone || ''}`,
+            `Location: ${readResumeDraft().location || ''}`,
+            `LinkedIn: ${readResumeDraft().linkedin || ''}`,
+            `GitHub: ${readResumeDraft().github || ''}`,
+            `ATS Score: ${score}`,
+            '',
+            `Summary: ${summaryText}`,
+            '',
+            'Key Details:',
+            details || 'No details available yet.',
+            '',
+            'Professional Summary:',
+            summary || 'No summary provided.',
+            '',
+            'Skills:',
+            skills || 'No skills listed.',
+            '',
+            'Job Description:',
+            jobDescription || 'No job description provided.',
+        ].join('\n'),
+    };
+}
 
+function printReport() {
+    const { title, reportText } = buildReportContent();
     const printWindow = window.open('', '_blank');
+
+    if (!printWindow) {
+        setStatus('Popup blocked! Please allow popups to print the report.', false);
+        return;
+    }
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>${title}</title>
+            <style>
+                body { font-family: 'Segoe UI', sans-serif; padding: 24px; color: #0f172a; line-height: 1.6; }
+                h1 { font-size: 1.5rem; margin-bottom: 8px; }
+                .meta { color: #64748b; margin-bottom: 16px; }
+                pre { white-space: pre-wrap; word-break: break-word; background: #f8fafc; padding: 16px; border-radius: 8px; }
+                @media print { body { padding: 0; } }
+            </style>
+        </head>
+        <body>
+            <h1>${title}</h1>
+            <div class="meta">Generated from the AI Resume Builder & Job Tracker</div>
+            <pre>${reportText}</pre>
+            <script>
+                window.onload = function() {
+                    window.print();
+                    setTimeout(function() { window.close(); }, 500);
+                };
+            </script>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    setStatus('ATS report opened for printing');
+}
+
+function downloadReport() {
+    // Generate a clean PDF of the report using html2canvas + jsPDF
+    const { title } = buildReportContent();
+    const reportEl = document.getElementById('reportBody') || document.getElementById('atsReport');
+    if (!reportEl) {
+        setStatus('No report to download', false);
+        return;
+    }
+
+    const wasHidden = reportEl.classList.contains('hidden');
+    // ensure visible for capture
+    if (wasHidden) reportEl.classList.remove('hidden');
+
+    // allow layout to settle
+    setTimeout(async () => {
+        try {
+            const canvas = await html2canvas(reportEl, { scale: 2 });
+            const imgData = canvas.toDataURL('image/png');
+            const imgProps = { width: canvas.width, height: canvas.height };
+
+            const { jsPDF } = window.jspdf || window.jspPDF || {};
+            const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+
+            // fit image to page width while preserving aspect
+            const ratio = imgProps.width / pageWidth;
+            const imgHeightScaled = imgProps.height / ratio;
+
+            doc.addImage(imgData, 'PNG', 0, 20, pageWidth, imgHeightScaled);
+            const filename = `${title.replace(/\s+/g, '-').toLowerCase()}.pdf`;
+            doc.save(filename);
+            setStatus('ATS report downloaded (PDF)');
+        } catch (err) {
+            console.error(err);
+            setStatus('Failed to generate PDF, falling back to text download', false);
+            // fallback to text
+            const { reportText } = buildReportContent();
+            const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${title.replace(/\s+/g, '-').toLowerCase()}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        } finally {
+            if (wasHidden) reportEl.classList.add('hidden');
+        }
+    }, 100);
+}
+
+function downloadResume() {
+    const { fullName, jobRole, email, summary, skills, phone, location, linkedin, github } = readResumeDraft();
+    const printWindow = window.open('', '_blank');
+
     if (!printWindow) {
         setStatus('Popup blocked! Please allow popups to export PDF.', false);
         return;
@@ -272,7 +448,7 @@ function downloadResume() {
         <!DOCTYPE html>
         <html>
         <head>
-            <title>${fullName} - Resume</title>
+            <title>${fullName || 'Your Name'} - Resume</title>
             <style>
                 body {
                     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -349,23 +525,21 @@ function downloadResume() {
         </head>
         <body>
             <header>
-                <h1 class="name">${fullName}</h1>
-                <div class="role">${jobRole}</div>
-                <div class="contact">Email: ${email}</div>
+                <h1 class="name">${fullName || 'Your Name'}</h1>
+                <div class="role">${jobRole || 'Target Role'}</div>
+                <div class="contact">${email || 'you@example.com'}${phone ? ' • ' + phone : ''} ${location ? '• ' + location : ''}</div>
+                <div class="contact">${linkedin ? 'LinkedIn: ' + linkedin : ''}${github ? (linkedin ? ' • ' : '') + 'GitHub: ' + github : ''}</div>
             </header>
-            
             <section>
                 <h2>Professional Summary</h2>
-                <p>${summary}</p>
+                <p>${summary || 'Professional summary goes here.'}</p>
             </section>
-            
             <section>
                 <h2>Skills & Expertise</h2>
                 <div class="skills-container">
-                    ${skills.split(',').map(s => s.trim()).filter(Boolean).map(s => `<span class="skill-tag">${s}</span>`).join('') || '<span class="skill-tag">None listed</span>'}
+                    ${skills.split(',').map((s) => s.trim()).filter(Boolean).map((s) => `<span class="skill-tag">${s}</span>`).join('') || '<span class="skill-tag">None listed</span>'}
                 </div>
             </section>
-            
             <script>
                 window.onload = function() {
                     window.print();
@@ -379,7 +553,6 @@ function downloadResume() {
     setStatus('Resume export print window opened');
 }
 
-// Navigation Handling and Smooth Scrolling
 document.querySelectorAll('.main-nav a').forEach((link) => {
     link.addEventListener('click', (e) => {
         e.preventDefault();
@@ -464,6 +637,14 @@ if (downloadBtn) {
     downloadBtn.addEventListener('click', () => downloadResume());
 }
 
+if (printReportBtn) {
+    printReportBtn.addEventListener('click', printReport);
+}
+
+if (downloadReportBtn) {
+    downloadReportBtn.addEventListener('click', downloadReport);
+}
+
 if (generateBtn) {
     generateBtn.addEventListener('click', () => {
         updateScoreUI();
@@ -495,23 +676,23 @@ if (toggleReportBtn) {
 }
 
 if (saveDraftBtn) {
-    saveDraftBtn.addEventListener('click', () => {
-        const fullNameEl = document.getElementById('fullName');
-        const jobRoleEl = document.getElementById('jobRole');
-        const emailEl = document.getElementById('email');
-        const summaryEl = document.getElementById('summary');
-        const skillsEl = document.getElementById('skills');
+    saveDraftBtn.addEventListener('click', saveDraft);
+}
 
-        const draft = {
-            fullName: fullNameEl ? fullNameEl.value : '',
-            jobRole: jobRoleEl ? jobRoleEl.value : '',
-            email: emailEl ? emailEl.value : '',
-            summary: summaryEl ? summaryEl.value : '',
-            skills: skillsEl ? skillsEl.value : '',
-            jobDescription: jobDescriptionInput ? jobDescriptionInput.value : '',
-        };
-        localStorage.setItem('resumeDraft', JSON.stringify(draft));
-        setStatus('Draft saved locally');
+const toggleReportDetailsBtn = document.getElementById('toggleReportDetailsBtn');
+const reportBody = document.getElementById('reportBody');
+
+if (toggleReportDetailsBtn) {
+    toggleReportDetailsBtn.addEventListener('click', () => {
+        if (!reportBody) return;
+        const isHidden = reportBody.classList.contains('hidden');
+        if (isHidden) {
+            reportBody.classList.remove('hidden');
+            toggleReportDetailsBtn.textContent = 'Hide details';
+        } else {
+            reportBody.classList.add('hidden');
+            toggleReportDetailsBtn.textContent = 'Show details';
+        }
     });
 }
 
@@ -533,20 +714,7 @@ if (addJobBtn) {
 const savedDraft = localStorage.getItem('resumeDraft');
 if (savedDraft) {
     const draft = JSON.parse(savedDraft);
-    const fullNameEl = document.getElementById('fullName');
-    const jobRoleEl = document.getElementById('jobRole');
-    const emailEl = document.getElementById('email');
-    const summaryEl = document.getElementById('summary');
-    const skillsEl = document.getElementById('skills');
-
-    if (fullNameEl) fullNameEl.value = draft.fullName || '';
-    if (jobRoleEl) jobRoleEl.value = draft.jobRole || '';
-    if (emailEl) emailEl.value = draft.email || '';
-    if (summaryEl) summaryEl.value = draft.summary || '';
-    if (skillsEl) skillsEl.value = draft.skills || '';
-    if (draft.jobDescription && jobDescriptionInput) {
-        jobDescriptionInput.value = draft.jobDescription;
-    }
+    populateResumeDraft(draft);
 }
 
 updateScoreUI();

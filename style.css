@@ -394,6 +394,28 @@ button:hover {
     background: #fff;
 }
 
+.report-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.report-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.tiny-btn {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+    border-radius: 8px;
+}
+
+.ats-report {
+    padding: 12px;
+}
+
 .builder-form textarea {
     min-height: 110px;
     resize: vertical;

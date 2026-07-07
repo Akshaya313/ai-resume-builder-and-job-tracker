@@ -22,7 +22,6 @@
                 <a href="#analytics">Analytics</a>
             </nav>
             <div class="nav-actions">
-                <button class="nav-btn">Upgrade</button>
                 <button class="profile-btn">JD</button>
             </div>
         </header>
@@ -95,6 +94,10 @@
                                 <input type="text" id="fullName" placeholder="Full Name">
                                 <input type="text" id="jobRole" placeholder="Target Role">
                                 <input type="text" id="email" placeholder="Email Address">
+                                <input type="text" id="phone" placeholder="Phone (optional)">
+                                <input type="text" id="location" placeholder="Location (City, Country)">
+                                <input type="text" id="linkedin" placeholder="LinkedIn URL">
+                                <input type="text" id="github" placeholder="GitHub or Portfolio URL">
                                 <textarea id="summary" placeholder="Professional Summary"></textarea>
                                 <input type="text" id="skills" placeholder="Skills (e.g. Python, SQL, Leadership)">
                             </div>
@@ -152,13 +155,22 @@
                                 <li id="insight3">Keep formatting simple for ATS parsing.</li>
                             </ul>
                             <div class="ats-report hidden" id="atsReport">
-                                <h3>ATS Report</h3>
-                                <p id="reportSummary">Add a job description and analyze your resume to get a detailed ATS report.</p>
-                                <ul id="reportDetails">
-                                    <li>Keyword coverage: score based on skill and role matches.</li>
-                                    <li>Summary depth: longer professional summaries score higher.</li>
-                                    <li>ATS formatting: avoid unusual layouts or graphics.</li>
-                                </ul>
+                                <div class="report-header">
+                                    <h3>ATS Report</h3>
+                                    <div class="report-controls">
+                                        <button class="tiny-btn" id="toggleReportDetailsBtn">Show details</button>
+                                        <button class="tiny-btn" id="printReportBtn">Print</button>
+                                        <button class="tiny-btn" id="downloadReportBtn">Download</button>
+                                    </div>
+                                </div>
+                                <div id="reportBody" class="hidden">
+                                    <p id="reportSummary">Add a job description and analyze your resume to get a detailed ATS report.</p>
+                                    <ul id="reportDetails">
+                                        <li>Keyword coverage: score based on skill and role matches.</li>
+                                        <li>Summary depth: longer professional summaries score higher.</li>
+                                        <li>ATS formatting: avoid unusual layouts or graphics.</li>
+                                    </ul>
+                                </div>
                             </div>
                             <div class="action-row">
                                 <button class="action-btn" id="tailorBtn">Tailor Resume</button>
@@ -258,5 +270,7 @@
     </div>
 
     <script src="script.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </body>
 </html>
